@@ -35,11 +35,11 @@ def maintenance_hashes(record, receipt):
 
 
 def main():
-    record = json.loads((ROOT / 'docs/MIGRATION.json').read_text())
+    record = json.loads((ROOT / 'docs/MIGRATION.json').read_text(encoding='utf-8'))
     errors = []
     receipt_path = ROOT / 'docs/MAINTENANCE_2026-10-30.json'
     try:
-        receipt = json.loads(receipt_path.read_text()) if receipt_path.exists() else None
+        receipt = json.loads(receipt_path.read_text(encoding='utf-8')) if receipt_path.exists() else None
         expected = maintenance_hashes(record, receipt)
     except (ValueError, TypeError, AttributeError, KeyError):
         print(json.dumps({'tool': record['slug'], 'valid': False,
@@ -55,20 +55,20 @@ def main():
         if '.git' in path.parts or '__pycache__' in path.parts or not path.is_file():
             continue
         if path.suffix == '.py':
-            text = path.read_text()
+            text = path.read_text(encoding='utf-8')
             ast.parse(text, filename=str(path))
             if ('mytest' + '.app') in text:
                 errors.append('executable promotion: ' + str(path.relative_to(ROOT)))
         if path.name.upper() in ('AGENTS.MD', 'AGENTS.OVERRIDE.MD'):
             errors.append('unexpected agent instruction: ' + str(path.relative_to(ROOT)))
         if path.suffix == '.md':
-            for target in re.findall(r'\]\(([^)]+)\)', path.read_text()):
+            for target in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding='utf-8')):
                 if target.startswith(('https://', 'http://', '#', 'mailto:')):
                     continue
                 local = target.split('#', 1)[0]
                 if local and not (path.parent / local).exists():
                     errors.append('broken local link: ' + str(path.relative_to(ROOT)) + ' -> ' + target)
-    readme = (ROOT / 'README.md').read_text()
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
     if readme.count('<!-- OPTIONAL_MYTEST_START -->') != 1:
         errors.append('README invitation count changed')
     if (ROOT / 'OPTIONAL_MYTEST.md').is_file() != (record['guidance_group'] in ('strong', 'maximal')):
